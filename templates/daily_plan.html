@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Your Daily Planner</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <main class="container">
+      <header class="header">
+        <div>
+          <h1>Your Daily Planner</h1>
+          <p class="subtle">Workout + meals + sleep, coordinated into one coherent week.</p>
+        </div>
+        <div class="header-actions">
+          <a class="button secondary" href="/">Home</a>
+          <a class="button secondary" href="/daily">Back</a>
+        </div>
+      </header>
+
+      <section class="card">
+        <h2>Export / Share</h2>
+        {% if plan_id %}
+          <div class="actions">
+            <a class="button" href="/daily/pdf/{{ plan_id }}">Download PDF</a>
+          </div>
+
+          <div class="block">
+            <h3>Send to WhatsApp (PDF)</h3>
+            <p class="hint">
+              Uses Twilio WhatsApp. Twilio requires a <strong>public HTTPS</strong> link to the PDF, so set <code>PUBLIC_BASE_URL</code> (ngrok works great for local dev).
+            </p>
+            <form method="post" action="/daily/twilio/send" class="form">
+              <input type="hidden" name="plan_id" value="{{ plan_id }}" />
+              <div class="grid">
+                <label class="span-2">
+                  <span>Recipient phone (E.164)</span>
+                  <input name="to_phone" type="text" placeholder="+14155552671" required />
+                </label>
+              </div>
+              <div class="actions">
+                <button type="submit" class="button">Send PDF on WhatsApp (Twilio)</button>
+              </div>
+            </form>
+          </div>
+
+          {% if send_status %}
+          <div class="block {% if send_status.ok %}note{% else %}warn{% endif %}">
+            <h3>WhatsApp status</h3>
+            <p class="subtle">{{ send_status.message }}</p>
+          </div>
+          {% endif %}
+        {% else %}
+          <p class="subtle">Generate a Daily Planner first to export/share.</p>
+        {% endif %}
+      </section>
+
+      <section class="card">
+        <h2>Quick confirmation (what I’m using)</h2>
+        <div class="two-col">
+          <div>
+            <div class="kv"><span>Workouts/week (input → used)</span><span>{{ result.inputs_used.orchestrator.workouts_per_week_input }} → {{ result.inputs_used.orchestrator.workouts_per_week_used }}</span></div>
+            <div class="kv"><span>Deficit defaulted?</span><span>{{ "yes" if result.inputs_used.orchestrator.deficit_defaulted else "no" }}</span></div>
+            <div class="kv"><span>Meal cuisines</span><span>{{ result.inputs_used.meals.preferred_cuisines_ranked | join(", ") }}</span></div>
+          </div>
+          <div>
+            <div class="kv"><span>Weekday wake</span><span>{{ result.inputs_used.sleep.wake_time_weekday }}</span></div>
+            <div class="kv"><span>Weekend wake</span><span>{{ result.inputs_used.sleep.wake_time_weekend }}</span></div>
+            <div class="kv"><span>Current bedtime</span><span>{{ result.inputs_used.sleep.current_bedtime }}</span></div>
+          </div>
+        </div>
+      </section>
+
+      {% if result.warnings and result.warnings|length > 0 %}
+      <section class="card warn">
+        <h2>Coach notes (combined)</h2>
+        <ul class="list">
+          {% for w in result.warnings %}
+          <li>{{ w }}</li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% endif %}
+
+      {% if use_llm and coach_text %}
+      <section class="card">
+        <h2>Coach kickoff (polished)</h2>
+        <div class="coach-text">{{ coach_text }}</div>
+        <p class="hint">This section is generated using your OpenAI key. The underlying plans remain rule-based.</p>
+      </section>
+      {% endif %}
+
+      {% if result.coordinator_notes and result.coordinator_notes|length > 0 %}
+      <section class="card">
+        <h2>Coordinator notes (conflict resolution)</h2>
+        <ul class="list">
+          {% for n in result.coordinator_notes %}
+          <li>{{ n }}</li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% endif %}
+
+      <section class="card">
+        <h2>Weekly dashboard</h2>
+        <div class="two-col">
+          <div>
+            <h3>Sleep targets</h3>
+            <div class="kv"><span>Weekday wake</span><span><strong>{{ result.weekly_dashboard.sleep.weekday.wake_time }}</strong></span></div>
+            <div class="kv"><span>Weekday bed</span><span><strong>{{ result.weekly_dashboard.sleep.weekday.bedtime }}</strong></span></div>
+            <div class="kv"><span>Weekend wake</span><span><strong>{{ result.weekly_dashboard.sleep.weekend.wake_time }}</strong></span></div>
+            <div class="kv"><span>Weekend bed</span><span><strong>{{ result.weekly_dashboard.sleep.weekend.bedtime }}</strong></span></div>
+            {% if result.weekly_dashboard.sleep.ramp_plan.needed %}
+              <p class="hint">Ramp: {{ result.weekly_dashboard.sleep.ramp_plan.summary }}</p>
+            {% endif %}
+          </div>
+          <div>
+            <h3>Workout + deficit</h3>
+            <div class="kv"><span>Split</span><span>{{ result.weekly_dashboard.workout.split.name }}</span></div>
+            <div class="kv"><span>Deficit class</span><span class="pill">{{ result.weekly_dashboard.workout.deficit.class }}</span></div>
+            <div class="kv"><span>kcal/day (est)</span><span>{{ result.weekly_dashboard.workout.deficit.kcal_per_day }}</span></div>
+            <div class="kv"><span>kcal/week (est)</span><span>{{ result.weekly_dashboard.workout.deficit.kcal_per_week }}</span></div>
+          </div>
+        </div>
+
+        <div class="block">
+          <h3>Meal cuisine rotation</h3>
+          <ul class="list">
+            {% for d in result.weekly_dashboard.meals.cuisine_rotation %}
+            <li><strong>{{ d.day }}</strong>: {{ d.cuisine_focus }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Daily templates</h2>
+        <p class="subtle">Each day combines sleep targets, meals, workout, and 1–2 micro-habits.</p>
+
+        <div class="schedule">
+          {% for d in result.daily_templates %}
+          <article class="day">
+            <div class="day-head">
+              <div>
+                <div class="day-title">{{ d.day }}</div>
+                <div class="day-subtle">
+                  Sleep: wake {{ d.sleep.wake_time }}, bed {{ d.sleep.bedtime_target }} ·
+                  {% if d.workout.type == "workout" %}
+                    Workout: {{ d.workout.title }} (~{{ d.workout.estimated_minutes }} min)
+                  {% else %}
+                    Rest day
+                  {% endif %}
+                </div>
+              </div>
+              <span class="pill">template</span>
+            </div>
+
+            <div class="block">
+              <h3>Sleep</h3>
+              <ul class="list">
+                <li><strong>Wake</strong>: {{ d.sleep.wake_time }}</li>
+                <li><strong>Bed target</strong>: {{ d.sleep.bedtime_target }}</li>
+                <li><strong>Wind-down pick</strong>: {{ d.sleep.wind_down_pick }}</li>
+              </ul>
+            </div>
+
+            <div class="block">
+              <h3>Meals (choose-1 rotations)</h3>
+              <div class="hint">Cuisine focus: {{ d.meals.cuisine_focus }}</div>
+              <ul class="list">
+                <li><strong>Breakfast</strong>: {{ d.meals.breakfast[0] if d.meals.breakfast else "—" }}</li>
+                <li><strong>Lunch</strong>: {{ d.meals.lunch[0] if d.meals.lunch else "—" }}</li>
+                <li><strong>Dinner</strong>: {{ d.meals.dinner[0] if d.meals.dinner else "—" }}</li>
+                <li><strong>Snack</strong>: {{ d.meals.snacks[0] if d.meals.snacks else "—" }}</li>
+                <li><strong>Drink</strong>: {{ d.meals.drinks[0] if d.meals.drinks else "—" }}</li>
+              </ul>
+              <details class="details">
+                <summary>See all meal options</summary>
+                <div class="details-body">
+                  <div class="two-col">
+                    <div>
+                      <div class="hint"><strong>Breakfast options</strong></div>
+                      <ul class="list">{% for o in d.meals.breakfast %}<li>{{ o }}</li>{% endfor %}</ul>
+                      <div class="hint"><strong>Lunch options</strong></div>
+                      <ul class="list">{% for o in d.meals.lunch %}<li>{{ o }}</li>{% endfor %}</ul>
+                      <div class="hint"><strong>Dinner options</strong></div>
+                      <ul class="list">{% for o in d.meals.dinner %}<li>{{ o }}</li>{% endfor %}</ul>
+                    </div>
+                    <div>
+                      <div class="hint"><strong>Snack options</strong></div>
+                      <ul class="list">{% for o in d.meals.snacks %}<li>{{ o }}</li>{% endfor %}</ul>
+                      <div class="hint"><strong>Drink options</strong></div>
+                      <ul class="list">{% for o in d.meals.drinks %}<li>{{ o }}</li>{% endfor %}</ul>
+                      <div class="hint"><strong>Fun food</strong></div>
+                      <ul class="list">
+                        <li><strong>Comfort</strong>: {{ d.meals.comfort }}</li>
+                        <li><strong>Treat</strong>: {{ d.meals.treat }}</li>
+                        <li><strong>Beverage ritual</strong>: {{ d.meals.beverage_ritual }}</li>
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              </details>
+            </div>
+
+            <div class="block">
+              <h3>Workout</h3>
+              {% if d.workout.type != "workout" %}
+                <ul class="list">
+                  <li><strong>Type</strong>: rest</li>
+                  <li class="hint">{{ d.workout.quick_note }}</li>
+                </ul>
+              {% else %}
+                <div class="hint">Effort: {{ d.workout.rir_default }}</div>
+
+                <div class="block">
+                  <h3>Warm-up (5–8 min)</h3>
+                  <ul class="list">
+                    {% for item in d.workout.session.warmup %}
+                    <li>{{ item }}</li>
+                    {% endfor %}
+                  </ul>
+                </div>
+
+                <div class="block">
+                  <h3>Strength (25–30 min)</h3>
+                  <div class="ex-grid">
+                    {% for ex in d.workout.session.strength %}
+                    <div class="ex">
+                      <div class="ex-top">
+                        <div class="ex-name">{{ ex.name }}</div>
+                        <div class="pill secondary">{{ ex.pattern }}</div>
+                      </div>
+                      <div class="ex-meta">
+                        <span><strong>{{ ex.sets }}</strong> sets × <strong>{{ ex.reps }}</strong></span>
+                        <span class="dot">·</span>
+                        <span>rest {{ ex.rest }}</span>
+                      </div>
+                      <details class="details">
+                        <summary>Gym vs home + cues + video</summary>
+                        <div class="details-body">
+                          <div class="kv"><span>Gym</span><span>{{ ex.gym_option }}</span></div>
+                          <div class="kv"><span>Home</span><span>{{ ex.home_option }}</span></div>
+                          <div class="kv">
+                            <span>Video demo</span>
+                            <span>
+                              <a class="video-link" href="{{ ex.video_search_url }}" target="_blank" rel="noreferrer">Watch on YouTube</a>
+                            </span>
+                          </div>
+                          <ul class="list">
+                            {% for c in ex.cues %}
+                            <li>{{ c }}</li>
+                            {% endfor %}
+                          </ul>
+                        </div>
+                      </details>
+                    </div>
+                    {% endfor %}
+                  </div>
+                </div>
+
+                <div class="block">
+                  <h3>Fun finisher ({{ d.workout.session.finisher.duration_minutes }} min)</h3>
+                  <div class="finisher">
+                    <div class="kv"><span>Pick</span><span>{{ d.workout.session.finisher.selection }}</span></div>
+                    <div class="kv"><span>How to scale</span><span>{{ d.workout.session.finisher.scaling }}</span></div>
+                    {% if d.workout.session.finisher.video_search_url %}
+                    <div class="kv">
+                      <span>Video demo</span>
+                      <span><a class="video-link" href="{{ d.workout.session.finisher.video_search_url }}" target="_blank" rel="noreferrer">Watch on YouTube</a></span>
+                    </div>
+                    {% endif %}
+                  </div>
+                </div>
+
+                <div class="block">
+                  <h3>Cooldown (5 min)</h3>
+                  <ul class="list">
+                    {% for item in d.workout.session.cooldown %}
+                    <li>{{ item }}</li>
+                    {% endfor %}
+                  </ul>
+                </div>
+
+                {% if d.workout.session.notes and d.workout.session.notes|length > 0 %}
+                <div class="block note">
+                  <ul class="list">
+                    {% for n in d.workout.session.notes %}
+                    <li>{{ n }}</li>
+                    {% endfor %}
+                  </ul>
+                </div>
+                {% endif %}
+              {% endif %}
+            </div>
+
+            <div class="block note">
+              <div class="hint"><strong>Micro-habits (pick these)</strong></div>
+              <ul class="list">
+                {% for h in d.micro_habits %}
+                <li>{{ h }}</li>
+                {% endfor %}
+              </ul>
+            </div>
+          </article>
+          {% endfor %}
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
+

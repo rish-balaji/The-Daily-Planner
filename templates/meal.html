@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Meal Planner Agent</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <main class="container">
+      <header class="header">
+        <div>
+          <h1>Meal Planner Agent</h1>
+          <p class="subtle">Cuisine-first, health-aware meal planning (rule-based v1).</p>
+        </div>
+        <div class="header-actions">
+          <a class="button secondary" href="/">Home</a>
+          <a class="button secondary" href="/workout">Workout planner</a>
+        </div>
+      </header>
+
+      <section class="card">
+        <h2>Inputs</h2>
+        <form method="post" action="/meal/plan" class="form">
+          <div class="grid">
+            <label class="span-2">
+              <span>Preferred cuisines (ranked)</span>
+              <input
+                name="preferred_cuisines"
+                type="text"
+                value="South Indian, Mediterranean"
+                placeholder="e.g., South Indian, Mediterranean, Mexican"
+                required
+              />
+              <small class="hint">Enter as a comma-separated list in priority order.</small>
+            </label>
+
+            <label class="span-2">
+              <span>Health conditions (multi-select)</span>
+              <div class="chip-grid">
+                {% for c in conditions %}
+                <label class="chip">
+                  <input type="checkbox" name="health_conditions" value="{{ c }}" />
+                  <span>{{ c }}</span>
+                </label>
+                {% endfor %}
+              </div>
+            </label>
+
+            <label>
+              <span>Dietary preference (optional)</span>
+              <select name="dietary_preference">
+                <option value="">—</option>
+                {% for d in dietary_preferences %}
+                <option value="{{ d }}">{{ d }}</option>
+                {% endfor %}
+              </select>
+            </label>
+
+            <label>
+              <span>Cooking access (optional)</span>
+              <select name="cooking_access">
+                <option value="">—</option>
+                {% for a in cooking_access_options %}
+                <option value="{{ a }}">{{ a }}</option>
+                {% endfor %}
+              </select>
+            </label>
+
+            <label>
+              <span>Allergies / intolerances (optional)</span>
+              <input name="allergies" type="text" placeholder="e.g., lactose, nuts" />
+            </label>
+
+            <label>
+              <span>Spice tolerance (optional)</span>
+              <select name="spice_tolerance">
+                <option value="">—</option>
+                {% for s in spice_tolerance_options %}
+                <option value="{{ s }}">{{ s }}</option>
+                {% endfor %}
+              </select>
+            </label>
+          </div>
+
+          <div class="actions">
+            <button type="submit" class="button">Generate plan</button>
+          </div>
+
+          <div style="margin-top: 10px">
+            <label style="display:flex; gap:10px; align-items:center; color: var(--muted); font-size: 13px;">
+              <input name="use_llm" type="checkbox" value="1" style="width:auto; margin:0;" />
+              Use coach-polish (uses your OpenAI key; plan logic stays rule-based)
+            </label>
+          </div>
+        </form>
+      </section>
+    </main>
+  </body>
+</html>
+

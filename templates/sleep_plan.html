@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Your sleep plan</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <main class="container">
+      <header class="header">
+        <div>
+          <h1>Your sleep plan</h1>
+          <p class="subtle">Beginner-friendly schedule + gradual adjustments + wind-down routines.</p>
+        </div>
+        <div class="header-actions">
+          <a class="button secondary" href="/">Home</a>
+          <a class="button secondary" href="/sleep">Back</a>
+        </div>
+      </header>
+
+      <section class="card">
+        <h2>Quick confirmation (what I’m using)</h2>
+        <div class="two-col">
+          <div>
+            <div class="kv"><span>Current bedtime</span><span>{{ result.inputs_used.current_bedtime }}</span></div>
+            <div class="kv"><span>Weekday wake</span><span>{{ result.inputs_used.wake_time_weekday }}</span></div>
+            <div class="kv"><span>Weekend wake</span><span>{{ result.inputs_used.wake_time_weekend or "—" }}</span></div>
+            <div class="kv"><span>Shift work</span><span>{{ result.inputs_used.shift_work }}</span></div>
+          </div>
+          <div>
+            <div class="kv"><span>Work/school start</span><span>{{ result.inputs_used.work_school_start_time or "—" }}</span></div>
+            <div class="kv"><span>Commute</span><span>{{ (result.inputs_used.commute_minutes|string) if result.inputs_used.commute_minutes is not none else "—" }}</span></div>
+            <div class="kv"><span>Screens last hour</span><span>{{ result.inputs_used.screen_last_hour }}</span></div>
+            <div class="kv"><span>Sleep problems</span><span>{{ (result.inputs_used.sleep_problems | join(", ")) if result.inputs_used.sleep_problems else "—" }}</span></div>
+          </div>
+        </div>
+      </section>
+
+      {% if result.warnings and result.warnings|length > 0 %}
+      <section class="card warn">
+        <h2>Coach notes (safety)</h2>
+        <ul class="list">
+          {% for w in result.warnings %}
+          <li>{{ w }}</li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% endif %}
+
+      {% if use_llm and coach_text %}
+      <section class="card">
+        <h2>Coach kickoff (polished)</h2>
+        <div class="coach-text">{{ coach_text }}</div>
+        <p class="hint">This section is generated using your OpenAI key. The schedule itself is still rule-based.</p>
+      </section>
+      {% endif %}
+
+      <section class="card">
+        <h2>Recommended schedule</h2>
+        <div class="two-col">
+          <div>
+            <h3>Weekdays</h3>
+            <div class="kv"><span>Wake</span><span><strong>{{ result.plan.recommended_schedule.weekday.wake_time }}</strong></span></div>
+            <div class="kv"><span>Bed</span><span><strong>{{ result.plan.recommended_schedule.weekday.bedtime }}</strong></span></div>
+            <p class="hint">Target: {{ result.plan.recommended_schedule.weekday.time_in_bed_target }}</p>
+          </div>
+          <div>
+            <h3>Weekends</h3>
+            <div class="kv"><span>Wake</span><span><strong>{{ result.plan.recommended_schedule.weekend.wake_time }}</strong></span></div>
+            <div class="kv"><span>Bed</span><span><strong>{{ result.plan.recommended_schedule.weekend.bedtime }}</strong></span></div>
+            <p class="hint">{{ result.plan.recommended_schedule.weekend.note }}</p>
+          </div>
+        </div>
+
+        {% if result.plan.coach_notes and result.plan.coach_notes|length > 0 %}
+        <div class="block note">
+          <div class="hint"><strong>Why this works</strong></div>
+          <ul class="list">
+            {% for n in result.plan.coach_notes %}
+            <li>{{ n }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endif %}
+      </section>
+
+      <section class="card">
+        <h2>2-week ramp (if needed)</h2>
+        {% if result.plan.ramp_plan.needed %}
+          <p class="subtle">{{ result.plan.ramp_plan.summary }}</p>
+          <ul class="list">
+            {% for s in result.plan.ramp_plan.steps %}
+            <li><strong>{{ s.days }}</strong>: bedtime {{ s.bedtime }} — {{ s.note }}</li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="subtle">{{ result.plan.ramp_plan.summary }}</p>
+        {% endif %}
+      </section>
+
+      <section class="card">
+        <h2>Guardrails (beginner-safe)</h2>
+        <div class="two-col">
+          <div>
+            <div class="hint"><strong>Sleep target</strong>: {{ result.plan.validation_guardrails.sleep_target_range_hours }} hours (aim ~{{ result.plan.validation_guardrails.sleep_target_hours }})</div>
+            <div class="hint"><strong>Shift limits</strong>: {{ result.plan.validation_guardrails.shift_limits }}</div>
+          </div>
+          <div>
+            <div class="hint"><strong>Red flags</strong>: {{ result.plan.validation_guardrails.red_flags }}</div>
+          </div>
+        </div>
+        <ul class="list">
+          {% for g in result.plan.validation_guardrails.caffeine_guardrails %}
+          <li>{{ g }}</li>
+          {% endfor %}
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>Wind-down routines (choose your vibe)</h2>
+        {% if result.plan.wind_down.screen_note %}
+        <p class="hint">{{ result.plan.wind_down.screen_note }}</p>
+        {% endif %}
+
+        <div class="two-col">
+          <div>
+            <h3>2 minutes</h3>
+            <ul class="list">
+              {% for item in result.plan.wind_down.two_min %}
+              <li>{{ item }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+          <div>
+            <h3>10 minutes</h3>
+            <ul class="list">
+              {% for item in result.plan.wind_down.ten_min %}
+              <li>{{ item }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+
+        <div class="block">
+          <h3>20 minutes</h3>
+          <ul class="list">
+            {% for item in result.plan.wind_down.twenty_min %}
+            <li>{{ item }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+
+        <div class="block">
+          <h3>Choose your vibe</h3>
+          <ul class="list">
+            {% for v in result.plan.wind_down.choose_your_vibe %}
+            <li>{{ v }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>If-this-then-that troubleshooting</h2>
+        {% for rule in result.plan.troubleshooting %}
+        <div class="block">
+          <h3>If: {{ rule.if }}</h3>
+          <ul class="list">
+            {% for item in rule.then %}
+            <li>{{ item }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endfor %}
+      </section>
+
+      <section class="card">
+        <h2>Weekly check-in metrics</h2>
+        <ul class="list">
+          {% for m in result.plan.weekly_check_in_metrics %}
+          <li><strong>{{ m.metric }}</strong>: {{ m.how }}</li>
+          {% endfor %}
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>Reasonableness checklist</h2>
+        <div class="hint">Checklist passed: <strong>{{ "yes" if result.checklist_passed else "no" }}</strong></div>
+        <ul class="list">
+          <li>Wake-time anchor present: {{ result.checklist.details.wake_time_anchor_present }}</li>
+          <li>Bedtime present: {{ result.checklist.details.bedtime_present }}</li>
+          <li>No instant multi-hour shift: {{ result.checklist.details.no_instant_multi_hour_shift }}</li>
+          <li>Includes wind-down routine: {{ result.checklist.details.includes_wind_down_routine }}</li>
+          <li>Includes troubleshooting rules: {{ result.checklist.details.includes_troubleshooting_rules }}</li>
+          <li>Red flags checked: {{ result.checklist.details.red_flags_checked }}</li>
+        </ul>
+      </section>
+
+      <footer class="footer subtle">
+        Not medical advice. If symptoms are severe, persistent, or concerning, consult a clinician.
+      </footer>
+    </main>
+  </body>
+</html>
+

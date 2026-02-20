@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+jinja2
+python-dotenv
+pydantic
+python-multipart
+openai
+reportlab
+requests

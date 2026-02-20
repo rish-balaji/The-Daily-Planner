@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Your plan</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <main class="container">
+      <header class="header">
+        <div>
+          <h1>Your week plan</h1>
+          <p class="subtle">Beginner-safe, time-bounded, progressive, and includes a fun finisher.</p>
+        </div>
+        <div class="header-actions">
+          <a class="button secondary" href="/">New plan</a>
+        </div>
+      </header>
+
+      <section class="card">
+        <h2>Quick confirmation (what I’m using)</h2>
+        <div class="two-col">
+          <div>
+            <div class="kv"><span>Age</span><span>{{ result.inputs_used.age_years }}</span></div>
+            <div class="kv"><span>Weight</span><span>{{ result.inputs_used.weight.value }} {{ result.inputs_used.weight.unit }}</span></div>
+            <div class="kv"><span>Gender</span><span>{{ result.inputs_used.gender }}</span></div>
+            <div class="kv"><span>Workouts/week</span><span>{{ result.inputs_used.workouts_per_week }}</span></div>
+          </div>
+          <div>
+            <div class="kv"><span>Deficit target</span><span>{{ result.inputs_used.deficit_target.value }} {{ result.inputs_used.deficit_target.type }}</span></div>
+            <div class="kv"><span>Normalized</span><span>{{ result.plan.deficit.kcal_per_day }} kcal/day (~{{ result.plan.deficit.kcal_per_week }} /week)</span></div>
+            <div class="kv"><span>Estimated loss-rate</span><span>~{{ result.plan.deficit.approx_lb_per_week }} lb/week ({{ result.plan.deficit.approx_pct_bodyweight_per_week }}%/week)</span></div>
+            <div class="kv"><span>Deficit class</span><span class="pill">{{ result.plan.deficit.class }}</span></div>
+          </div>
+        </div>
+        <p class="hint">{{ result.plan.deficit.note }}</p>
+      </section>
+
+      {% if use_llm and coach_text %}
+      <section class="card">
+        <h2>Coach kickoff (polished)</h2>
+        <div class="coach-text">{{ coach_text }}</div>
+        <p class="hint">This section is generated using your OpenAI key. The workout plan itself is still rule-based and capped.</p>
+      </section>
+      {% endif %}
+
+      {% if result.warnings and result.warnings|length > 0 %}
+      <section class="card warn">
+        <h2>Coach notes</h2>
+        <ul class="list">
+          {% for w in result.warnings %}
+          <li>{{ w }}</li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% endif %}
+
+      <section class="card">
+        <h2>Weekly schedule</h2>
+        <p class="subtle">Split: <strong>{{ result.plan.split.name }}</strong></p>
+
+        <div class="schedule">
+          {% for d in result.plan.weekly_schedule %}
+          <article class="day">
+            <div class="day-head">
+              <div>
+                <div class="day-title">{{ d.day }}</div>
+                <div class="day-subtle">
+                  {% if d.type == "workout" %}
+                    {{ d.session.title }} · ~{{ d.session.estimated_minutes }} min
+                  {% else %}
+                    Rest day
+                  {% endif %}
+                </div>
+              </div>
+              <div>
+                {% if d.type == "workout" %}
+                <span class="pill">workout</span>
+                {% else %}
+                <span class="pill secondary">rest</span>
+                {% endif %}
+              </div>
+            </div>
+
+            {% if d.type == "rest" %}
+              <p class="hint">{{ d.recommendation }}</p>
+            {% else %}
+              <div class="block">
+                <h3>Warm-up (5–8 min)</h3>
+                <ul class="list">
+                  {% for item in d.session.warmup %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </div>
+
+              <div class="block">
+                <h3>Strength (25–30 min)</h3>
+                <div class="hint">Effort: {{ result.plan.caps.rir_default }}</div>
+                <div class="ex-grid">
+                  {% for ex in d.session.strength %}
+                  <div class="ex">
+                    <div class="ex-top">
+                      <div class="ex-name">{{ ex.name }}</div>
+                      <div class="pill secondary">{{ ex.pattern }}</div>
+                    </div>
+                    <div class="ex-meta">
+                      <span><strong>{{ ex.sets }}</strong> sets × <strong>{{ ex.reps }}</strong></span>
+                      <span class="dot">·</span>
+                      <span>rest {{ ex.rest }}</span>
+                    </div>
+                    <details class="details">
+                      <summary>Gym vs home + cues + video</summary>
+                      <div class="details-body">
+                        <div class="kv"><span>Gym</span><span>{{ ex.gym_option }}</span></div>
+                        <div class="kv"><span>Home</span><span>{{ ex.home_option }}</span></div>
+                        <div class="kv">
+                          <span>Video demo</span>
+                          <span>
+                            <a class="video-link" href="{{ ex.video_search_url }}" target="_blank" rel="noreferrer">Watch on YouTube</a>
+                          </span>
+                        </div>
+                        <ul class="list">
+                          {% for c in ex.cues %}
+                          <li>{{ c }}</li>
+                          {% endfor %}
+                        </ul>
+                      </div>
+                    </details>
+                  </div>
+                  {% endfor %}
+                </div>
+              </div>
+
+              <div class="block">
+                <h3>Fun finisher ({{ d.session.finisher.duration_minutes }} min)</h3>
+                <div class="finisher">
+                  <div class="kv"><span>Pick</span><span>{{ d.session.finisher.selection }}</span></div>
+                  <div class="kv"><span>How to scale</span><span>{{ d.session.finisher.scaling }}</span></div>
+                  <div class="kv">
+                    <span>Video demo</span>
+                    <span><a class="video-link" href="{{ d.session.finisher.video_search_url }}" target="_blank" rel="noreferrer">Watch on YouTube</a></span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="block">
+                <h3>Cooldown (5 min)</h3>
+                <ul class="list">
+                  {% for item in d.session.cooldown %}
+                  <li>{{ item }}</li>
+                  {% endfor %}
+                </ul>
+              </div>
+
+              {% if d.session.notes and d.session.notes|length > 0 %}
+              <div class="block note">
+                <ul class="list">
+                  {% for n in d.session.notes %}
+                  <li>{{ n }}</li>
+                  {% endfor %}
+                </ul>
+              </div>
+              {% endif %}
+            {% endif %}
+          </article>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Progression (4-week beginner-safe)</h2>
+        <div class="two-col">
+          <div>
+            <ul class="list">
+              <li><strong>Week 1</strong>: {{ result.progression.weeks.week_1 }}</li>
+              <li><strong>Week 2</strong>: {{ result.progression.weeks.week_2 }}</li>
+              <li><strong>Week 3</strong>: {{ result.progression.weeks.week_3 }}</li>
+              <li><strong>Week 4</strong>: {{ result.progression.weeks.week_4 }}</li>
+            </ul>
+          </div>
+          <div>
+            <div class="hint"><strong>Deload</strong>: {{ result.progression.deload }}</div>
+            {% if result.progression.deficit_note %}
+            <div class="hint"><strong>Deficit note</strong>: {{ result.progression.deficit_note }}</div>
+            {% endif %}
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Reasonableness checklist</h2>
+        <div class="hint">Checklist passed: <strong>{{ "yes" if result.checklist_passed else "no" }}</strong></div>
+        <div class="two-col">
+          <div>
+            <ul class="list">
+              <li>Session duration OK: {{ result.checklist.details.session_duration_ok }}</li>
+              <li>Weekly minutes OK: {{ result.checklist.details.weekly_minutes_ok }}</li>
+              <li>Work sets/session OK: {{ result.checklist.details.work_sets_per_session_ok }}</li>
+              <li>Weekly work sets OK: {{ result.checklist.details.work_sets_week_ok }}</li>
+              <li>Recovery OK: {{ result.checklist.details.recovery_ok }}</li>
+              <li>Fun finisher included: {{ result.checklist.details.includes_fun_finisher_each_workout }}</li>
+            </ul>
+          </div>
+          <div>
+            <div class="kv"><span>Weekly minutes (estimated)</span><span>{{ result.checklist.computed.weekly_minutes }}</span></div>
+            <div class="kv"><span>Max session minutes</span><span>{{ result.checklist.computed.max_session_minutes }}</span></div>
+            <div class="kv"><span>Weekly work sets (est.)</span><span>{{ result.checklist.computed.weekly_work_sets_est }}</span></div>
+          </div>
+        </div>
+        <p class="hint">{{ result.plan.substitutions_note }}</p>
+      </section>
+
+      <footer class="footer subtle">
+        Not medical advice. If you have injuries/conditions or pain during exercise, consult a professional and modify accordingly.
+      </footer>
+    </main>
+  </body>
+</html>
+

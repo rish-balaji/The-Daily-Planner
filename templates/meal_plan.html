@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Your meal plan</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <main class="container">
+      <header class="header">
+        <div>
+          <h1>Your 7-day meal plan</h1>
+          <p class="subtle">Cuisine-first, flexible rotations with gentle health-aware tweaks.</p>
+        </div>
+        <div class="header-actions">
+          <a class="button secondary" href="/">Home</a>
+          <a class="button secondary" href="/meal">Back</a>
+        </div>
+      </header>
+
+      <section class="card">
+        <h2>Quick confirmation (what I’m using)</h2>
+        <div class="two-col">
+          <div>
+            <div class="kv"><span>Preferred cuisines</span><span>{{ result.inputs_used.preferred_cuisines_ranked | join(", ") }}</span></div>
+            <div class="kv"><span>Health conditions</span><span>{{ result.inputs_used.health_conditions | join(", ") }}</span></div>
+            <div class="kv"><span>Dietary preference</span><span>{{ result.inputs_used.dietary_preference or "—" }}</span></div>
+          </div>
+          <div>
+            <div class="kv"><span>Allergies/intolerances</span><span>{{ (result.inputs_used.allergies_intolerances | join(", ")) if result.inputs_used.allergies_intolerances else "—" }}</span></div>
+            <div class="kv"><span>Cooking access</span><span>{{ result.inputs_used.cooking_access or "—" }}</span></div>
+            <div class="kv"><span>Spice tolerance</span><span>{{ result.inputs_used.spice_tolerance or "—" }}</span></div>
+          </div>
+        </div>
+      </section>
+
+      {% if result.warnings and result.warnings|length > 0 %}
+      <section class="card warn">
+        <h2>Coach notes</h2>
+        <ul class="list">
+          {% for w in result.warnings %}
+          <li>{{ w }}</li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% endif %}
+
+      {% if use_llm and coach_text %}
+      <section class="card">
+        <h2>Coach kickoff (polished)</h2>
+        <div class="coach-text">{{ coach_text }}</div>
+        <p class="hint">This section is generated using your OpenAI key. The meal plan options themselves are still rule-based.</p>
+      </section>
+      {% endif %}
+
+      <section class="card">
+        <h2>How this plan works</h2>
+        <ul class="list">
+          {% for g in result.plan.planning_guardrails %}
+          <li>{{ g }}</li>
+          {% endfor %}
+        </ul>
+        <p class="hint">{{ result.plan.disclaimer }}</p>
+      </section>
+
+      {% if result.plan.health_adaptations and result.plan.health_adaptations|length > 0 %}
+      <section class="card">
+        <h2>Health-aware adaptations (gentle)</h2>
+        {% for title, rule in result.plan.health_adaptations.items() %}
+        <div class="block">
+          <h3>{{ title }}</h3>
+          <div class="two-col">
+            <div>
+              <div class="hint"><strong>Favor</strong></div>
+              <ul class="list">
+                {% for item in rule.favor %}
+                <li>{{ item }}</li>
+                {% endfor %}
+              </ul>
+              <div class="hint"><strong>Moderate</strong></div>
+              <ul class="list">
+                {% for item in rule.moderate %}
+                <li>{{ item }}</li>
+                {% endfor %}
+              </ul>
+            </div>
+            <div>
+              <div class="hint"><strong>Cooking method</strong></div>
+              <ul class="list">
+                {% for item in rule.methods %}
+                <li>{{ item }}</li>
+                {% endfor %}
+              </ul>
+              <div class="hint"><strong>Portion / plate balance</strong></div>
+              <ul class="list">
+                {% for item in rule.plate %}
+                <li>{{ item }}</li>
+                {% endfor %}
+              </ul>
+            </div>
+          </div>
+          {% if rule.tone_note %}
+          <p class="hint">{{ rule.tone_note }}</p>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </section>
+      {% endif %}
+
+      <section class="card">
+        <h2>Weekly plan (choose-1 rotations)</h2>
+        <p class="subtle">Each meal gives you a short menu. Pick 1 option that fits your day.</p>
+
+        <div class="schedule">
+          {% for d in result.plan.week %}
+          <article class="day">
+            <div class="day-head">
+              <div>
+                <div class="day-title">{{ d.day }}</div>
+                <div class="day-subtle">Cuisine focus: {{ d.cuisine_focus }}</div>
+              </div>
+              <span class="pill">day plan</span>
+            </div>
+
+            <div class="block">
+              <h3>Breakfast (choose 1)</h3>
+              <ul class="list">
+                {% for o in d.breakfast.choose_1_of %}
+                <li>{{ o }}</li>
+                {% endfor %}
+              </ul>
+            </div>
+
+            <div class="block">
+              <h3>Lunch (choose 1)</h3>
+              <ul class="list">
+                {% for o in d.lunch.choose_1_of %}
+                <li>{{ o }}</li>
+                {% endfor %}
+              </ul>
+            </div>
+
+            <div class="block">
+              <h3>Dinner (choose 1)</h3>
+              <ul class="list">
+                {% for o in d.dinner.choose_1_of %}
+                <li>{{ o }}</li>
+                {% endfor %}
+              </ul>
+            </div>
+
+            <div class="block">
+              <h3>Snacks (choose 1)</h3>
+              <ul class="list">
+                {% for o in d.snacks.choose_1_of %}
+                <li>{{ o }}</li>
+                {% endfor %}
+              </ul>
+            </div>
+
+            <div class="block">
+              <h3>Drinks (choose 1–2)</h3>
+              <ul class="list">
+                {% for o in d.drinks.choose_1_of %}
+                <li>{{ o }}</li>
+                {% endfor %}
+              </ul>
+            </div>
+
+            <div class="block">
+              <h3>Fun food (adherence)</h3>
+              <ul class="list">
+                <li><strong>Comfort</strong>: {{ d.fun_food.comfort_item }}</li>
+                <li><strong>Treat slot</strong>: {{ d.fun_food.treat_slot }}</li>
+                <li><strong>Beverage ritual</strong>: {{ d.fun_food.beverage_ritual }}</li>
+              </ul>
+            </div>
+
+            {% if d.gentle_tweaks and d.gentle_tweaks|length > 0 %}
+            <div class="block note">
+              <div class="hint"><strong>Gentle tweaks for today</strong></div>
+              <ul class="list">
+                {% for t in d.gentle_tweaks %}
+                <li>{{ t }}</li>
+                {% endfor %}
+              </ul>
+            </div>
+            {% endif %}
+          </article>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Substitution rules</h2>
+        <div class="two-col">
+          <div>
+            <h3>Home kitchen</h3>
+            <ul class="list">
+              {% for r in result.plan.substitutions.home_kitchen %}
+              <li>{{ r }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+          <div>
+            <h3>Eating out often</h3>
+            <ul class="list">
+              {% for r in result.plan.substitutions.eating_out_often %}
+              <li>{{ r }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Reasonableness checklist</h2>
+        <div class="hint">Checklist passed: <strong>{{ "yes" if result.checklist_passed else "no" }}</strong></div>
+        <ul class="list">
+          <li>No extreme restriction language: {{ result.checklist.details.no_extreme_restriction_language }}</li>
+          <li>Doesn’t eliminate staples by default: {{ result.checklist.details.does_not_eliminate_staples_by_default }}</li>
+          <li>Daily structure supports protein + fiber: {{ result.checklist.details.daily_structure_includes_protein_and_fiber_guidance }}</li>
+          <li>Preserves cuisine authenticity: {{ result.checklist.details.preserves_cuisine_authenticity }}</li>
+          <li>Health constraints are gentle + non-medical: {{ result.checklist.details.health_constraints_are_gentle_non_medical }}</li>
+          <li>Includes comfort/treat/beverage ritual daily: {{ result.checklist.details.includes_fun_food_and_flex_slots_daily }}</li>
+          <li>Offers swaps + flexibility: {{ result.checklist.details.includes_substitutions_and_flexibility }}</li>
+        </ul>
+      </section>
+    </main>
+  </body>
+</html>
+

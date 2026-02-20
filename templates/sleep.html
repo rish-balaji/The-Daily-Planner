@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sleep Planner Agent</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <main class="container">
+      <header class="header">
+        <div>
+          <h1>Sleep Planner Agent</h1>
+          <p class="subtle">Stable wake-time anchor + gradual bedtime shifts + wind-down routines (rule-based v1).</p>
+        </div>
+        <div class="header-actions">
+          <a class="button secondary" href="/">Home</a>
+          <a class="button secondary" href="/workout">Workout planner</a>
+          <a class="button secondary" href="/meal">Meal planner</a>
+        </div>
+      </header>
+
+      <section class="card">
+        <h2>Sleep inputs</h2>
+        <form method="post" action="/sleep/plan" class="form">
+          <div class="grid">
+            <label>
+              <span>Age (optional)</span>
+              <input name="age_years" type="number" min="10" max="90" value="30" />
+            </label>
+
+            <label>
+              <span>Shift work?</span>
+              <select name="shift_work">
+                <option value="no" selected>no</option>
+                <option value="yes">yes</option>
+              </select>
+            </label>
+
+            <label>
+              <span>Current bedtime (approx)</span>
+              <input name="current_bedtime" type="time" value="23:30" required />
+            </label>
+
+            <label>
+              <span>Wake time (weekday)</span>
+              <input name="wake_time_weekday" type="time" value="07:00" required />
+            </label>
+
+            <label>
+              <span>Wake time (weekend)</span>
+              <input name="wake_time_weekend" type="time" value="08:00" />
+            </label>
+
+            <label>
+              <span>Sleep duration estimate (hours, optional)</span>
+              <input name="sleep_duration_estimate_hours" type="number" step="0.1" min="1" max="14" placeholder="e.g., 6.5" />
+            </label>
+
+            <label>
+              <span>Work/school start time (optional)</span>
+              <input name="work_school_start_time" type="time" value="" />
+            </label>
+
+            <label>
+              <span>Commute (minutes, optional)</span>
+              <input name="commute_minutes" type="number" min="0" max="180" placeholder="e.g., 30" />
+            </label>
+
+            <label>
+              <span>Caffeine type (optional)</span>
+              <input name="caffeine_type" type="text" placeholder="e.g., coffee, tea, energy drink" />
+            </label>
+
+            <label>
+              <span>Latest caffeine time (optional)</span>
+              <input name="caffeine_latest_time" type="time" value="" />
+            </label>
+
+            <label>
+              <span>Naps?</span>
+              <select name="naps">
+                <option value="no" selected>no</option>
+                <option value="yes">yes</option>
+              </select>
+            </label>
+
+            <label>
+              <span>Nap time (optional)</span>
+              <input name="nap_time" type="time" value="" />
+            </label>
+
+            <label>
+              <span>Nap duration (min, optional)</span>
+              <input name="nap_duration_minutes" type="number" min="0" max="240" placeholder="e.g., 20" />
+            </label>
+
+            <label>
+              <span>Screens in last hour before bed?</span>
+              <select name="screen_last_hour">
+                <option value="yes" selected>yes</option>
+                <option value="no">no</option>
+              </select>
+            </label>
+
+            <label class="span-2">
+              <span>Sleep problems (multi-select)</span>
+              <div class="chip-grid">
+                {% for p in problems %}
+                <label class="chip">
+                  <input type="checkbox" name="sleep_problems" value="{{ p }}" />
+                  <span>{{ p }}</span>
+                </label>
+                {% endfor %}
+              </div>
+            </label>
+          </div>
+
+          <div class="actions">
+            <button type="submit" class="button">Generate sleep plan</button>
+          </div>
+
+          <div style="margin-top: 10px">
+            <label style="display:flex; gap:10px; align-items:center; color: var(--muted); font-size: 13px;">
+              <input name="use_llm" type="checkbox" value="1" style="width:auto; margin:0;" />
+              Use coach-polish (uses your OpenAI key; plan logic stays rule-based)
+            </label>
+          </div>
+        </form>
+      </section>
+    </main>
+  </body>
+</html>
+
